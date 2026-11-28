@@ -237,6 +237,7 @@ class _Draft:
         self.rolls: list[dict] = []  # with order_key until accepted
         self.dte_at_open: int | None = None
         self._orders = 0
+        self.opts: dict = {}  # per-scenario overrides, e.g. {'fractional': True}
 
     # ---- helpers ----
     def new_order(self) -> str:
@@ -474,6 +475,7 @@ class _Generator:
         must_close: bool = False,
         must_stay_open: bool = False,
         agent_intraday: bool = False,
+        opts: dict | None = None,
     ) -> bool:
         builder = _BUILDERS[kind]
         pool = self._pool(account, kind)
@@ -482,6 +484,7 @@ class _Generator:
             sec = _BY_TICKER[self.rng.choice(pool)]
             start = self.rng.randint(lo, hi)
             draft = _Draft(self, account, kind, sec)
+            draft.opts = dict(opts or {})
             if not builder(draft, start, agent_intraday):
                 continue
             span = draft.span()
@@ -620,7 +623,7 @@ def _dte(d: _Draft) -> int:
 
 def _stock_qty(d: _Draft, agent: bool) -> Decimal:
     rng = d.g.rng
-    if not agent and d.account is AccountKind.MANUAL and rng.random() < 0.15:
+    if d.opts.get("fractional") or (not agent and d.account is AccountKind.MANUAL and rng.random() < 0.15):
         return Decimal(str(round(rng.uniform(0.25, 6), 6)))  # fractional / dollar-based buy
     budget = rng.choice((500, 1000, 2500, 5000, 10000))
     return Decimal(max(1, int(budget / d.g.close(d.sec, 0))))
@@ -998,4 +1001,12 @@ def generate(cfg: GeneratorConfig | None = None) -> SyntheticDataset:
     late = (cfg.trading_days - 4, cfg.trading_days - 1)
     g.schedule(AccountKind.MANUAL, ScenarioKind.STOCK_ROUND_TRIP, start_range=late, must_stay_open=True)
     g.schedule(AccountKind.MANUAL, ScenarioKind.CSP_EXPIRED, start_range=late, must_stay_open=True)
+    # Fractional (dollar-based) shares must always be present for the parser to handle.
+    g.schedule(
+        AccountKind.MANUAL,
+        ScenarioKind.STOCK_ROUND_TRIP,
+        start_range=early,
+        must_close=True,
+        opts={"fractional": True},
+    )
     return g.finish()
