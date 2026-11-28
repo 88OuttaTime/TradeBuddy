@@ -41,4 +41,4 @@ jobs:
           cache: pip
       - run: python -m pip install -e ".[dev]"
       - name: Soak 100 seeds
-        run: TB_SEEDS=$(seq -s, 1 100) pytest -q -k ds_any
+        run: TB_SEEDS=$(seq -s, 1 100) pytest -q

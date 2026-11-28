@@ -15,7 +15,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest                                # full suite
 tradebuddy synth                      # synthetic data into data/synthetic/ (git-ignored)
-TB_SEEDS=$(seq -s, 1 200) pytest -k ds_any   # soak the generator invariants
+TB_SEEDS=$(seq -s, 1 200) pytest -q   # soak: seed-parametrized tests run per seed
 ```
 
 ## Synthetic data
