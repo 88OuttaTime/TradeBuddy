@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tradebuddy"
+version = "0.0.1"
+description = "Private, local trade-history analytics for Robinhood (stocks, ETFs, options)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+# P0 is stdlib-only on purpose. pandas / numpy / scikit-learn / duckdb arrive
+# with the phases that use them (P1+), so they are added when they are needed.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+tradebuddy = "tradebuddy.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
